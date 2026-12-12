@@ -495,10 +495,16 @@ button, input { font: inherit; color: inherit; }
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <script>
-  const SUPABASE_URL = 'https://fledhixslzmlfmompnua.supabase.co/rest/v1/';
- const SUPABASE_ANON_KEY = 'sb_publishable_E77b9WGKPxbHryetKg16bA_Sansfhg6';
- const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const SUPABASE_URL = 'https://fledhixslzmlfmompnua.supabase.co';
+
+const SUPABASE_ANON_KEY = 'sb_publishable_E77b9WGKPxbHryetKg16bA_Sansfhg6';
+
+const supabaseClient = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_ANON_KEY
+);
 </script>
+</head>
 </head>
 <body>
 
@@ -856,58 +862,532 @@ async function pushCloud(silent = false) {
       updatedAt: new Date().toISOString()
     });
     if (!silent) showToast("클라우드 저장 & 동기화 완료! ☁️");
+<script type="module">
+
+const ROOM_ID = "youth-proverbs-club";
+const STORAGE_KEY = "mz-proverbs-club-v1";
+
+const supabaseClient = window.supabaseClient;
+
+const $ = id => document.getElementById(id);
+
+let state;
+
+try {
+  state = JSON.parse(
+    localStorage.getItem(STORAGE_KEY) || '{"people":[],"checks":{}}'
+  );
+} catch {
+  state = { people: [], checks: {} };
+}
+
+if (!Array.isArray(state.people)) state.people = [];
+if (!state.checks || typeof state.checks !== "object") state.checks = {};
+
+let selectedId = state.people[0]?.id || null;
+let cloudReady = false;
+
+const today = new Date();
+const todayDate = today.getDate();
+
+$("todayLabel").textContent = today.toLocaleDateString("ko-KR", {
+  month: "short",
+  day: "numeric",
+  weekday: "short"
+}).toUpperCase();
+
+
+// 로컬 저장
+
+function saveLocal() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+
+// 토스트 메시지
+
+let toastTimer;
+
+function showToast(msg) {
+  const el = $("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+
+  clearTimeout(toastTimer);
+
+  toastTimer = setTimeout(() => {
+    el.classList.remove("show");
+  }, 2100);
+}
+
+
+// HTML 보안 처리
+
+function esc(str) {
+  return String(str).replace(/[&<>"']/g, m => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  }[m]));
+}
+
+
+// Supabase 저장
+
+async function pushCloud(silent = false) {
+
+  if (!cloudReady) {
+    if (!silent) showToast("온라인 연결을 확인해주세요.");
+    return;
+  }
+
+  const btn = $("saveBtn");
+  btn.disabled = true;
+
+  try {
+
+    const { error } = await supabaseClient
+      .from("shared_rooms")
+      .upsert({
+        id: ROOM_ID,
+        people: state.people,
+        checks: state.checks,
+        updated_at: new Date().toISOString()
+      }, {
+        onConflict: "id"
+      });
+
+    if (error) throw error;
+
+    if (!silent) showToast("온라인 저장 완료! ☁️");
+
   } catch (e) {
+
     console.error(e);
-    if (!silent) showToast("저장 실패! Firebase 권한 설정을 확인해 주세요.");
+    showToast("저장 실패! 연결을 확인해주세요.");
+
   } finally {
     btn.disabled = false;
   }
 }
 
-$("saveBtn").addEventListener("click", () => pushCloud(false));
 
-async function initCloud() {
-  if (!firebaseConfig.apiKey) return;
-  const pill = $("statusPill");
-  try {
-    const app = initializeApp(firebaseConfig);
-    const auth = getAuth(app);
-    await signInAnonymously(auth);
-    db = getFirestore(app);
-    roomRef = doc(db, "sharedRooms", ROOM_ID);
+// 온라인 데이터 적용
 
-    const snap = await getDoc(roomRef);
-    if (snap.exists()) {
-      const remote = snap.data();
-      state = { people: remote.people || [], checks: remote.checks || {} };
-      if (!selectedId && state.people.length) selectedId = state.people[0].id;
-      saveLocal();
-      render();
-    }
+function applyRemote(data) {
 
-    onSnapshot(roomRef, docSnap => {
-      if (!docSnap.exists()) return;
-      const remote = docSnap.data();
-      state = { people: remote.people || [], checks: remote.checks || {} };
-      if (selectedId && !state.people.some(p => p.id === selectedId)) {
-        selectedId = state.people[0]?.id || null;
-      }
-      saveLocal();
+  if (!data) return;
+
+  state = {
+    people: data.people || [],
+    checks: data.checks || {}
+  };
+
+  if (!state.people.some(p => p.id === selectedId)) {
+    selectedId = state.people[0]?.id || null;
+  }
+
+  saveLocal();
+  render();
+}
+
+
+// 체크 확인
+
+function isChecked(pid, ch) {
+  return (state.checks[pid] || []).includes(ch);
+}
+
+
+// 화면 렌더링
+
+function render() {
+
+  const people = state.people;
+
+  const totalChapters = people.reduce(
+    (sum, p) => sum + (state.checks[p.id]?.length || 0),
+    0
+  );
+
+  const todayChecked = people.filter(
+    p => isChecked(p.id, todayDate)
+  ).length;
+
+  $("crewCount").innerHTML = `${people.length}<span>명</span>`;
+  $("todayCount").innerHTML = `${todayChecked}<span>명</span>`;
+  $("allCount").innerHTML = `${totalChapters}<span>장</span>`;
+
+  const currentMember = people.find(p => p.id === selectedId);
+
+  $("selectedBadge").textContent = currentMember
+    ? `선택됨: ${currentMember.name}`
+    : "멤버 선택 대기";
+
+  const curCount = currentMember
+    ? (state.checks[currentMember.id]?.length || 0)
+    : 0;
+
+  $("progressChip").textContent = `${curCount} / 31`;
+
+
+  // 멤버 목록
+
+  if (!people.length) {
+
+    $("peopleList").innerHTML = `
+      <div class="empty">
+        아직 등록된 크루가 없어요!<br>
+        위 입력창에 이름을 적고 합류해 보세요 ✨
+      </div>
+    `;
+
+  } else {
+
+    $("peopleList").innerHTML = people.map(p => {
+
+      const doneList = state.checks[p.id] || [];
+      const pct = Math.round(doneList.length / 31 * 100);
+      const active = p.id === selectedId;
+
+      const badge = doneList.length === 31
+        ? "👑"
+        : doneList.length >= 15 ? "🔥" : "";
+
+      return `
+        <div class="member-wrap">
+
+          <button type="button"
+            class="member ${active ? "active" : ""}"
+            data-id="${esc(p.id)}">
+
+            <div class="avatar">${esc(p.name.slice(0, 1))}</div>
+
+            <div class="m-info">
+              <div class="m-name">${esc(p.name)} ${badge}</div>
+              <div class="m-sub">${doneList.length}장 완료 · ${pct}%</div>
+              <div class="progress">
+                <i style="width:${pct}%"></i>
+              </div>
+            </div>
+
+            <div class="pct">${pct}%</div>
+
+          </button>
+
+          <button type="button"
+            class="del-btn"
+            data-del="${esc(p.id)}">✕</button>
+
+        </div>
+      `;
+
+    }).join("");
+
+  }
+
+
+  // 멤버 선택
+
+  document.querySelectorAll(".member[data-id]").forEach(btn => {
+
+    btn.addEventListener("click", () => {
+      selectedId = btn.dataset.id;
       render();
     });
 
-    cloudReady = true;
-    pill.textContent = "● 실시간 온라인 연결됨";
-    pill.className = "status-pill online";
-  } catch (e) {
-    console.error(e);
-    pill.textContent = "● 온라인 연결 오류";
-    pill.className = "status-pill warn";
-  }
+  });
+
+
+  // 멤버 삭제
+
+  document.querySelectorAll(".del-btn[data-del]").forEach(btn => {
+
+    btn.addEventListener("click", async () => {
+
+      const id = btn.dataset.del;
+      const target = state.people.find(p => p.id === id);
+
+      if (!target || !confirm(`'${target.name}' 멤버 기록을 삭제할까요?`)) return;
+
+      state.people = state.people.filter(p => p.id !== id);
+      delete state.checks[id];
+
+      if (selectedId === id) {
+        selectedId = state.people[0]?.id || null;
+      }
+
+      saveLocal();
+      render();
+
+      await pushCloud(true);
+
+      showToast("멤버가 삭제되었어요.");
+
+    });
+
+  });
+
+
+  // 잠언 1~31장
+
+  $("chaptersGrid").innerHTML = Array.from(
+    { length: 31 },
+    (_, idx) => {
+
+      const ch = idx + 1;
+      const done = selectedId && isChecked(selectedId, ch);
+      const isToday = ch === todayDate;
+
+      return `
+        <button type="button"
+          class="day-btn ${done ? "done" : ""} ${isToday ? "today" : ""}"
+          data-ch="${ch}"
+          ${!selectedId ? "disabled" : ""}>
+
+          <b>${String(ch).padStart(2, "0")}</b>
+          <small>${done ? "DONE ✓" : `${ch}장`}</small>
+
+        </button>
+      `;
+
+    }
+  ).join("");
+
+
+  // 잠언 체크
+
+  document.querySelectorAll(".day-btn[data-ch]").forEach(btn => {
+
+    btn.addEventListener("click", async () => {
+
+      if (!selectedId) return;
+
+      const ch = Number(btn.dataset.ch);
+      const list = state.checks[selectedId] || [];
+      const exists = list.includes(ch);
+
+      state.checks[selectedId] = exists
+        ? list.filter(x => x !== ch)
+        : [...list, ch].sort((a, b) => a - b);
+
+      saveLocal();
+      render();
+
+      showToast(
+        exists
+          ? `잠언 ${ch}장 체크 해제`
+          : `잠언 ${ch}장 도장 쾅! ⚡`
+      );
+
+      await pushCloud(true);
+
+    });
+
+  });
+
 }
 
+
+// 멤버 추가
+
+$("addForm").addEventListener("submit", async e => {
+
+  e.preventDefault();
+
+  const name = $("nameInput").value.trim();
+
+  if (!name) return;
+
+  if (state.people.some(
+    p => p.name.toLowerCase() === name.toLowerCase()
+  )) {
+    showToast("이미 등록된 이름이에요!");
+    return;
+  }
+
+  const id = Date.now().toString(36) +
+    Math.random().toString(36).slice(2, 6);
+
+  state.people.push({ id, name });
+
+  selectedId = id;
+
+  $("nameInput").value = "";
+
+  saveLocal();
+  render();
+
+  await pushCloud(true);
+
+  showToast(`${name}님 크루 합류 완료! 🎉`);
+
+});
+
+
+// 카카오톡 공유
+
+$("copyBtn").addEventListener("click", async () => {
+
+  const dateStr = today.toLocaleDateString("ko-KR", {
+    month: "long",
+    day: "numeric"
+  });
+
+  const lines = [
+    `⚡ [PROVERBS CLUB] ${dateStr} 잠언 통독 현황`,
+    `━━━━━━━━━━━━━━━━━━`
+  ];
+
+  if (!state.people.length) {
+
+    lines.push("아직 등록된 멤버가 없어요!");
+
+  } else {
+
+    state.people.forEach(p => {
+
+      const arr = state.checks[p.id] || [];
+
+      const latest = arr.length
+        ? `최근 ${arr[arr.length - 1]}장`
+        : "시작 전";
+
+      lines.push(`• ${p.name} : ${arr.length}/31장 (${latest})`);
+
+    });
+
+  }
+
+  lines.push(`━━━━━━━━━━━━━━━━━━`);
+  lines.push(`오늘도 말씀 한 장 승리! 🙌`);
+
+  try {
+
+    await navigator.clipboard.writeText(lines.join("\n"));
+
+    showToast("카톡 공유용 텍스트가 복사됐어요! 📋");
+
+  } catch {
+
+    alert(lines.join("\n"));
+
+  }
+
+});
+
+
+// 온라인 저장 버튼
+
+$("saveBtn").addEventListener("click", () => {
+  pushCloud(false);
+});
+
+
+// Supabase 연결
+
+async function initCloud() {
+
+  const pill = $("statusPill");
+
+  pill.textContent = "● 온라인 연결 중...";
+
+  try {
+
+    const { data, error } = await supabaseClient
+      .from("shared_rooms")
+      .select("*")
+      .eq("id", ROOM_ID)
+      .maybeSingle();
+
+    if (error) throw error;
+
+    if (data) {
+
+      applyRemote(data);
+
+    } else {
+
+      const { error: insertError } = await supabaseClient
+        .from("shared_rooms")
+        .upsert({
+          id: ROOM_ID,
+          people: state.people,
+          checks: state.checks,
+          updated_at: new Date().toISOString()
+        }, {
+          onConflict: "id"
+        });
+
+      if (insertError) throw insertError;
+
+    }
+
+
+    // 실시간 동기화
+
+    supabaseClient
+      .channel("proverbs-club-room")
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "shared_rooms",
+          filter: `id=eq.${ROOM_ID}`
+        },
+        payload => {
+
+          if (payload.new) {
+            applyRemote(payload.new);
+          }
+
+        }
+      )
+      .subscribe(status => {
+
+        if (status === "SUBSCRIBED") {
+
+          cloudReady = true;
+
+          pill.textContent = "● 실시간 온라인 연결됨";
+          pill.className = "status-pill online";
+
+        }
+
+        if (status === "CHANNEL_ERROR") {
+
+          cloudReady = false;
+
+          pill.textContent = "● 실시간 연결 오류";
+          pill.className = "status-pill warn";
+
+        }
+
+      });
+
+  } catch (e) {
+
+    console.error("Supabase 연결 오류:", e);
+
+    cloudReady = false;
+
+    pill.textContent = "● 온라인 연결 오류";
+    pill.className = "status-pill warn";
+
+  }
+
+}
+
+
+// 시작
+
 render();
+
 initCloud();
+
 </script>
 </body>
 </html>
