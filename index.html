@@ -492,6 +492,13 @@ button, input { font: inherit; color: inherit; }
   letter-spacing: 0.5px;
 }
 </style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
+  const SUPABASE_URL = 'https://fledhixslzmlfmompnua.supabase.co/rest/v1/';
+const SUPABASE_ANON_KEY = 'sb_publishable_E77b9WGKPxbHryetKg16bA_Sansfhg6';
+
+const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 </head>
 <body>
 
@@ -586,7 +593,43 @@ const firebaseConfig = {
 const ROOM_ID = "youth-proverbs-club";
 const STORAGE_KEY = "mz-proverbs-club-v1";
 
-let state = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{"people":[],"checks":{}}');
+let state = JSON.parse(localStorage.getItem(// 1. 특정 사용자의 전체 기록 불러오기 (페이지 열릴 때 실행)
+async function loadUserLogs(userName) {
+  const { data, error } = await supabaseClient
+    .from('challenge_logs')
+    .select('*')
+    .eq('user_name', userName);
+
+  if (error) {
+    console.error('불러오기 실패:', error);
+    alert('기록을 불러오지 못했습니다.');
+    return [];
+  }
+  return data; // [{ day_num: 1, completed: true, memo: "..." }, ...] 형태로 반환됨
+}
+
+// 2. 일차별 체크 또는 묵상 저장하기 (체크박스 클릭 / 저장 버튼 클릭 시 실행)
+async function saveDayLog(userName, dayNum, isCompleted, memoText) {
+  const { error } = await supabaseClient
+    .from('challenge_logs')
+    .upsert(
+      {
+        user_name: userName,
+        day_num: dayNum,
+        completed: isCompleted,
+        memo: memoText,
+        updated_at: new Date().toISOString()
+      },
+      { onConflict: 'user_name,day_num' } // 이미 기록이 있으면 덮어쓰기(수정)
+    );
+
+  if (error) {
+    console.error('저장 실패:', error);
+    alert('저장에 실패했습니다. 인터넷 연결을 확인해주세요.');
+  } else {
+    console.log(`${dayNum}일차 저장 완료!`);
+  }
+}) || '{"people":[],"checks":{}}');
 if (!Array.isArray(state.people)) state.people = [];
 if (!state.checks || typeof state.checks !== "object") state.checks = {};
 
@@ -617,7 +660,43 @@ function esc(str) {
 }
 
 function saveLocal() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  localStorage.setItem(// 1. 특정 사용자의 전체 기록 불러오기 (페이지 열릴 때 실행)
+async function loadUserLogs(userName) {
+  const { data, error } = await supabaseClient
+    .from('challenge_logs')
+    .select('*')
+    .eq('user_name', userName);
+
+  if (error) {
+    console.error('불러오기 실패:', error);
+    alert('기록을 불러오지 못했습니다.');
+    return [];
+  }
+  return data; // [{ day_num: 1, completed: true, memo: "..." }, ...] 형태로 반환됨
+}
+
+// 2. 일차별 체크 또는 묵상 저장하기 (체크박스 클릭 / 저장 버튼 클릭 시 실행)
+async function saveDayLog(userName, dayNum, isCompleted, memoText) {
+  const { error } = await supabaseClient
+    .from('challenge_logs')
+    .upsert(
+      {
+        user_name: userName,
+        day_num: dayNum,
+        completed: isCompleted,
+        memo: memoText,
+        updated_at: new Date().toISOString()
+      },
+      { onConflict: 'user_name,day_num' } // 이미 기록이 있으면 덮어쓰기(수정)
+    );
+
+  if (error) {
+    console.error('저장 실패:', error);
+    alert('저장에 실패했습니다. 인터넷 연결을 확인해주세요.');
+  } else {
+    console.log(`${dayNum}일차 저장 완료!`);
+  }
+  });
 }
 
 function isChecked(pid, ch) {
