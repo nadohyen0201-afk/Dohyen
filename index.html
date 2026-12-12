@@ -574,295 +574,12 @@ window.supabaseClient = window.supabase.createClient(
 </main>
 
 <div class="toast" id="toast"></div>
-
 <script type="module">
-import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
-import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
-import { getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
-
-/* =========================================================
-   [선택] 온라인 실시간 동기화를 원할 때만 아래 4줄을 채우세요.
-   비워두어도 기기 저장 + 카톡 현황 복사 기능은 100% 작동합니다!
-   ========================================================= */
-const firebaseConfig = {
-  apiKey: "",
-  authDomain: "",
-  projectId: "",
-  appId: ""
-};
-
-const ROOM_ID = "youth-proverbs-club";
-const STORAGE_KEY = "mz-proverbs-club-v1";
-
-let state = JSON.parse(localStorage.getItem(// 1. 특정 사용자의 전체 기록 불러오기 (페이지 열릴 때 실행)
-async function loadUserLogs(userName) {
-  const { data, error } = await supabaseClient
-    .from('challenge_logs')
-    .select('*')
-    .eq('user_name', userName);
-
-  if (error) {
-    console.error('불러오기 실패:', error);
-    alert('기록을 불러오지 못했습니다.');
-    return [];
-  }
-  return data; // [{ day_num: 1, completed: true, memo: "..." }, ...] 형태로 반환됨
-}
-
-// 2. 일차별 체크 또는 묵상 저장하기 (체크박스 클릭 / 저장 버튼 클릭 시 실행)
-async function saveDayLog(userName, dayNum, isCompleted, memoText) {
-  const { error } = await supabaseClient
-    .from('challenge_logs')
-    .upsert(
-      {
-        user_name: userName,
-        day_num: dayNum,
-        completed: isCompleted,
-        memo: memoText,
-        updated_at: new Date().toISOString()
-      },
-      { onConflict: 'user_name,day_num' } // 이미 기록이 있으면 덮어쓰기(수정)
-    );
-
-  if (error) {
-    console.error('저장 실패:', error);
-    alert('저장에 실패했습니다. 인터넷 연결을 확인해주세요.');
-  } else {
-    console.log(`${dayNum}일차 저장 완료!`);
-  }
-}) || '{"people":[],"checks":{}}');
-if (!Array.isArray(state.people)) state.people = [];
-if (!state.checks || typeof state.checks !== "object") state.checks = {};
-
-let selectedId = state.people[0]?.id || null;
-let db = null, roomRef = null, cloudReady = false;
-
-const $ = id => document.getElementById(id);
-const today = new Date();
-const todayDate = today.getDate();
-
-$("todayLabel").textContent = today.toLocaleDateString("ko-KR", {
-  month: "short", day: "numeric", weekday: "short"
-}).toUpperCase();
-
-let toastTimer;
-function showToast(msg) {
-  const el = $("toast");
-  el.textContent = msg;
-  el.classList.add("show");
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove("show"), 2100);
-}
-
-function esc(str) {
-  return String(str).replace(/[&<>"']/g, m => ({
-    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-  }[m]));
-}
-
-function saveLocal() {
-  localStorage.setItem(// 1. 특정 사용자의 전체 기록 불러오기 (페이지 열릴 때 실행)
-async function loadUserLogs(userName) {
-  const { data, error } = await supabaseClient
-    .from('challenge_logs')
-    .select('*')
-    .eq('user_name', userName);
-
-  if (error) {
-    console.error('불러오기 실패:', error);
-    alert('기록을 불러오지 못했습니다.');
-    return [];
-  }
-  return data; // [{ day_num: 1, completed: true, memo: "..." }, ...] 형태로 반환됨
-}
-
-// 2. 일차별 체크 또는 묵상 저장하기 (체크박스 클릭 / 저장 버튼 클릭 시 실행)
-async function saveDayLog(userName, dayNum, isCompleted, memoText) {
-  const { error } = await supabaseClient
-    .from('challenge_logs')
-    .upsert(
-      {
-        user_name: userName,
-        day_num: dayNum,
-        completed: isCompleted,
-        memo: memoText,
-        updated_at: new Date().toISOString()
-      },
-      { onConflict: 'user_name,day_num' } // 이미 기록이 있으면 덮어쓰기(수정)
-    );
-
-  if (error) {
-    console.error('저장 실패:', error);
-    alert('저장에 실패했습니다. 인터넷 연결을 확인해주세요.');
-  } else {
-    console.log(`${dayNum}일차 저장 완료!`);
-  }
-  });
-}
-
-function isChecked(pid, ch) {
-  return (state.checks[pid] || []).includes(ch);
-}
-
-function render() {
-  const people = state.people;
-  const totalChapters = people.reduce((sum, p) => sum + (state.checks[p.id]?.length || 0), 0);
-  const todayChecked = people.filter(p => isChecked(p.id, todayDate)).length;
-
-  $("crewCount").innerHTML = `${people.length}<span>명</span>`;
-  $("todayCount").innerHTML = `${todayChecked}<span>명</span>`;
-  $("allCount").innerHTML = `${totalChapters}<span>장</span>`;
-
-  const currentMember = people.find(p => p.id === selectedId);
-  $("selectedBadge").textContent = currentMember ? `선택됨: ${currentMember.name}` : "멤버 선택 대기";
-  const curCount = currentMember ? (state.checks[currentMember.id]?.length || 0) : 0;
-  $("progressChip").textContent = `${curCount} / 31`;
-
-  // Render People
-  if (!people.length) {
-    $("peopleList").innerHTML = `<div class="empty">아직 등록된 크루가 없어요!<br>위 입력창에 이름을 적고 합류해 보세요 ✨</div>`;
-  } else {
-    $("peopleList").innerHTML = people.map(p => {
-      const doneList = state.checks[p.id] || [];
-      const pct = Math.round((doneList.length / 31) * 100);
-      const active = p.id === selectedId;
-      const badge = doneList.length === 31 ? "👑" : doneList.length >= 15 ? "🔥" : "";
-      return `
-        <div class="member-wrap">
-          <button type="button" class="member ${active ? "active" : ""}" data-id="${esc(p.id)}">
-            <div class="avatar">${esc(p.name.slice(0, 1))}</div>
-            <div class="m-info">
-              <div class="m-name">${esc(p.name)} ${badge}</div>
-              <div class="m-sub">${doneList.length}장 완료 · ${pct}%</div>
-              <div class="progress"><i style="width:${pct}%"></i></div>
-            </div>
-            <div class="pct">${pct}%</div>
-          </button>
-          <button type="button" class="del-btn" data-del="${esc(p.id)}" title="삭제">✕</button>
-        </div>
-      `;
-    }).join("");
-  }
-
-  document.querySelectorAll(".member[data-id]").forEach(btn => {
-    btn.addEventListener("click", () => {
-      selectedId = btn.dataset.id;
-      render();
-    });
-  });
-
-  document.querySelectorAll(".del-btn[data-del]").forEach(btn => {
-    btn.addEventListener("click", () => {
-      const id = btn.dataset.del;
-      const target = state.people.find(p => p.id === id);
-      if (!target || !confirm(`'${target.name}' 멤버 기록을 삭제할까요?`)) return;
-      state.people = state.people.filter(p => p.id !== id);
-      delete state.checks[id];
-      if (selectedId === id) selectedId = state.people[0]?.id || null;
-      saveLocal();
-      render();
-      showToast("멤버가 삭제되었어요.");
-    });
-  });
-
-  // Render 31 Chapters
-  $("chaptersGrid").innerHTML = Array.from({ length: 31 }, (_, idx) => {
-    const ch = idx + 1;
-    const done = selectedId && isChecked(selectedId, ch);
-    const isToday = ch === todayDate;
-    return `
-      <button type="button" class="day-btn ${done ? "done" : ""} ${isToday ? "today" : ""}"
-        data-ch="${ch}" ${!selectedId ? "disabled" : ""}>
-        <b>${String(ch).padStart(2, "0")}</b>
-        <small>${done ? "DONE ✓" : `${ch}장`}</small>
-      </button>
-    `;
-  }).join("");
-
-  document.querySelectorAll(".day-btn[data-ch]").forEach(btn => {
-    btn.addEventListener("click", async () => {
-      if (!selectedId) return;
-      const ch = Number(btn.dataset.ch);
-      const list = state.checks[selectedId] || [];
-      const exists = list.includes(ch);
-      state.checks[selectedId] = exists
-        ? list.filter(x => x !== ch)
-        : [...list, ch].sort((a, b) => a - b);
-      saveLocal();
-      render();
-      showToast(exists ? `잠언 ${ch}장 체크 해제` : `잠언 ${ch}장 도장 쾅! ⚡`);
-      if (cloudReady) await pushCloud(true);
-    });
-  });
-}
-
-// Add Member
-$("addForm").addEventListener("submit", async e => {
-  e.preventDefault();
-  const name = $("nameInput").value.trim();
-  if (!name) return;
-  if (state.people.some(p => p.name.toLowerCase() === name.toLowerCase())) {
-    showToast("이미 등록된 이름이에요!");
-    return;
-  }
-  const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-  state.people.push({ id, name });
-  selectedId = id;
-  $("nameInput").value = "";
-  saveLocal();
-  render();
-  showToast(`${name}님 크루 합류 완료! 🎉`);
-  if (cloudReady) await pushCloud(true);
-});
-
-// Copy KakaoTalk Summary
-$("copyBtn").addEventListener("click", async () => {
-  const dateStr = today.toLocaleDateString("ko-KR", { month: "long", day: "numeric" });
-  const lines = [
-    `⚡ [PROVERBS CLUB] ${dateStr} 잠언 통독 현황`,
-    `━━━━━━━━━━━━━━━━━━`
-  ];
-  if (!state.people.length) {
-    lines.push("아직 등록된 멤버가 없어요!");
-  } else {
-    state.people.forEach(p => {
-      const arr = state.checks[p.id] || [];
-      const latest = arr.length ? `최근 ${arr[arr.length - 1]}장` : "시작 전";
-      lines.push(`• ${p.name} : ${arr.length}/31장 (${latest})`);
-    });
-  }
-  lines.push(`━━━━━━━━━━━━━━━━━━`);
-  lines.push(`오늘도 말씀 한 장 승리! 🙌`);
-
-  try {
-    await navigator.clipboard.writeText(lines.join("\n"));
-    showToast("카톡 공유용 텍스트가 복사됐어요! 📋");
-  } catch {
-    alert(lines.join("\n"));
-  }
-});
-
-// Cloud Sync
-async function pushCloud(silent = false) {
-  if (!cloudReady || !roomRef) {
-    if (!silent) showToast("Firebase 설정을 넣으면 실시간 온라인 저장이 돼요!");
-    return;
-  }
-  const btn = $("saveBtn");
-  btn.disabled = true;
-  try {
-    await setDoc(roomRef, {
-      people: state.people,
-      checks: state.checks,
-      updatedAt: new Date().toISOString()
-    });
-    if (!silent) showToast("클라우드 저장 & 동기화 완료! ☁️");
-<script type="module">
-
-const ROOM_ID = "youth-proverbs-club";
-const STORAGE_KEY = "mz-proverbs-club-v1";
 
 const supabaseClient = window.supabaseClient;
+
+const ROOM_ID = "youth-proverbs-club";
+const STORAGE_KEY = "mz-proverbs-club-v1";
 
 const $ = id => document.getElementById(id);
 
@@ -870,14 +587,15 @@ let state;
 
 try {
   state = JSON.parse(
-    localStorage.getItem(STORAGE_KEY) || '{"people":[],"checks":{}}'
+    localStorage.getItem(STORAGE_KEY) ||
+    '{"people":[],"checks":{}}'
   );
 } catch {
   state = { people: [], checks: {} };
 }
 
 if (!Array.isArray(state.people)) state.people = [];
-if (!state.checks || typeof state.checks !== "object") state.checks = {};
+if (!state.checks) state.checks = {};
 
 let selectedId = state.people[0]?.id || null;
 let cloudReady = false;
@@ -892,19 +610,27 @@ $("todayLabel").textContent = today.toLocaleDateString("ko-KR", {
 }).toUpperCase();
 
 
+// ==============================
 // 로컬 저장
+// ==============================
 
 function saveLocal() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  localStorage.setItem(
+    STORAGE_KEY,
+    JSON.stringify(state)
+  );
 }
 
 
-// 토스트 메시지
+// ==============================
+// 알림 메시지
+// ==============================
 
 let toastTimer;
 
 function showToast(msg) {
   const el = $("toast");
+
   el.textContent = msg;
   el.classList.add("show");
 
@@ -916,7 +642,9 @@ function showToast(msg) {
 }
 
 
+// ==============================
 // HTML 보안 처리
+// ==============================
 
 function esc(str) {
   return String(str).replace(/[&<>"']/g, m => ({
@@ -929,16 +657,21 @@ function esc(str) {
 }
 
 
-// Supabase 저장
+// ==============================
+// 온라인 저장
+// ==============================
 
 async function pushCloud(silent = false) {
 
   if (!cloudReady) {
-    if (!silent) showToast("온라인 연결을 확인해주세요.");
+    if (!silent) {
+      showToast("온라인 연결을 확인해주세요.");
+    }
     return;
   }
 
   const btn = $("saveBtn");
+
   btn.disabled = true;
 
   try {
@@ -956,20 +689,27 @@ async function pushCloud(silent = false) {
 
     if (error) throw error;
 
-    if (!silent) showToast("온라인 저장 완료! ☁️");
+    if (!silent) {
+      showToast("온라인 저장 완료! ☁️");
+    }
 
-  } catch (e) {
+  } catch (error) {
 
-    console.error(e);
-    showToast("저장 실패! 연결을 확인해주세요.");
+    console.error("저장 오류:", error);
+
+    showToast("저장 실패! 인터넷 연결을 확인해주세요.");
 
   } finally {
+
     btn.disabled = false;
+
   }
 }
 
 
-// 온라인 데이터 적용
+// ==============================
+// 온라인 데이터 불러오기
+// ==============================
 
 function applyRemote(data) {
 
@@ -989,14 +729,18 @@ function applyRemote(data) {
 }
 
 
-// 체크 확인
+// ==============================
+// 스탬프 확인
+// ==============================
 
 function isChecked(pid, ch) {
   return (state.checks[pid] || []).includes(ch);
 }
 
 
-// 화면 렌더링
+// ==============================
+// 화면 출력
+// ==============================
 
 function render() {
 
@@ -1011,11 +755,24 @@ function render() {
     p => isChecked(p.id, todayDate)
   ).length;
 
-  $("crewCount").innerHTML = `${people.length}<span>명</span>`;
-  $("todayCount").innerHTML = `${todayChecked}<span>명</span>`;
-  $("allCount").innerHTML = `${totalChapters}<span>장</span>`;
 
-  const currentMember = people.find(p => p.id === selectedId);
+  // 통계
+
+  $("crewCount").innerHTML =
+    `${people.length}<span>명</span>`;
+
+  $("todayCount").innerHTML =
+    `${todayChecked}<span>명</span>`;
+
+  $("allCount").innerHTML =
+    `${totalChapters}<span>장</span>`;
+
+
+  // 선택된 멤버
+
+  const currentMember = people.find(
+    p => p.id === selectedId
+  );
 
   $("selectedBadge").textContent = currentMember
     ? `선택됨: ${currentMember.name}`
@@ -1044,28 +801,45 @@ function render() {
     $("peopleList").innerHTML = people.map(p => {
 
       const doneList = state.checks[p.id] || [];
-      const pct = Math.round(doneList.length / 31 * 100);
+
+      const pct = Math.round(
+        doneList.length / 31 * 100
+      );
+
       const active = p.id === selectedId;
 
       const badge = doneList.length === 31
         ? "👑"
-        : doneList.length >= 15 ? "🔥" : "";
+        : doneList.length >= 15
+          ? "🔥"
+          : "";
 
       return `
+
         <div class="member-wrap">
 
           <button type="button"
             class="member ${active ? "active" : ""}"
             data-id="${esc(p.id)}">
 
-            <div class="avatar">${esc(p.name.slice(0, 1))}</div>
+            <div class="avatar">
+              ${esc(p.name.slice(0, 1))}
+            </div>
 
             <div class="m-info">
-              <div class="m-name">${esc(p.name)} ${badge}</div>
-              <div class="m-sub">${doneList.length}장 완료 · ${pct}%</div>
+
+              <div class="m-name">
+                ${esc(p.name)} ${badge}
+              </div>
+
+              <div class="m-sub">
+                ${doneList.length}장 완료 · ${pct}%
+              </div>
+
               <div class="progress">
                 <i style="width:${pct}%"></i>
               </div>
+
             </div>
 
             <div class="pct">${pct}%</div>
@@ -1074,9 +848,12 @@ function render() {
 
           <button type="button"
             class="del-btn"
-            data-del="${esc(p.id)}">✕</button>
+            data-del="${esc(p.id)}">
+            ✕
+          </button>
 
         </div>
+
       `;
 
     }).join("");
@@ -1089,8 +866,11 @@ function render() {
   document.querySelectorAll(".member[data-id]").forEach(btn => {
 
     btn.addEventListener("click", () => {
+
       selectedId = btn.dataset.id;
+
       render();
+
     });
 
   });
@@ -1103,11 +883,21 @@ function render() {
     btn.addEventListener("click", async () => {
 
       const id = btn.dataset.del;
-      const target = state.people.find(p => p.id === id);
 
-      if (!target || !confirm(`'${target.name}' 멤버 기록을 삭제할까요?`)) return;
+      const target = state.people.find(
+        p => p.id === id
+      );
 
-      state.people = state.people.filter(p => p.id !== id);
+      if (!target) return;
+
+      if (!confirm(`'${target.name}' 멤버 기록을 삭제할까요?`)) {
+        return;
+      }
+
+      state.people = state.people.filter(
+        p => p.id !== id
+      );
+
       delete state.checks[id];
 
       if (selectedId === id) {
@@ -1115,6 +905,7 @@ function render() {
       }
 
       saveLocal();
+
       render();
 
       await pushCloud(true);
@@ -1126,33 +917,41 @@ function render() {
   });
 
 
-  // 잠언 1~31장
+  // 잠언 1~31장 스탬프
 
   $("chaptersGrid").innerHTML = Array.from(
     { length: 31 },
     (_, idx) => {
 
       const ch = idx + 1;
-      const done = selectedId && isChecked(selectedId, ch);
+
+      const done = selectedId &&
+        isChecked(selectedId, ch);
+
       const isToday = ch === todayDate;
 
       return `
+
         <button type="button"
           class="day-btn ${done ? "done" : ""} ${isToday ? "today" : ""}"
           data-ch="${ch}"
           ${!selectedId ? "disabled" : ""}>
 
           <b>${String(ch).padStart(2, "0")}</b>
-          <small>${done ? "DONE ✓" : `${ch}장`}</small>
+
+          <small>
+            ${done ? "DONE ✓" : `${ch}장`}
+          </small>
 
         </button>
+
       `;
 
     }
   ).join("");
 
 
-  // 잠언 체크
+  // 스탬프 클릭
 
   document.querySelectorAll(".day-btn[data-ch]").forEach(btn => {
 
@@ -1161,14 +960,21 @@ function render() {
       if (!selectedId) return;
 
       const ch = Number(btn.dataset.ch);
+
       const list = state.checks[selectedId] || [];
+
       const exists = list.includes(ch);
 
       state.checks[selectedId] = exists
         ? list.filter(x => x !== ch)
         : [...list, ch].sort((a, b) => a - b);
 
+      // 즉시 로컬 저장
+
       saveLocal();
+
+      // 화면 갱신
+
       render();
 
       showToast(
@@ -1176,6 +982,8 @@ function render() {
           ? `잠언 ${ch}장 체크 해제`
           : `잠언 ${ch}장 도장 쾅! ⚡`
       );
+
+      // 온라인 저장
 
       await pushCloud(true);
 
@@ -1186,7 +994,9 @@ function render() {
 }
 
 
+// ==============================
 // 멤버 추가
+// ==============================
 
 $("addForm").addEventListener("submit", async e => {
 
@@ -1194,35 +1004,52 @@ $("addForm").addEventListener("submit", async e => {
 
   const name = $("nameInput").value.trim();
 
-  if (!name) return;
+  if (!name) {
+    showToast("이름을 입력해주세요!");
+    return;
+  }
 
   if (state.people.some(
     p => p.name.toLowerCase() === name.toLowerCase()
   )) {
+
     showToast("이미 등록된 이름이에요!");
+
     return;
   }
 
   const id = Date.now().toString(36) +
     Math.random().toString(36).slice(2, 6);
 
-  state.people.push({ id, name });
+  state.people.push({
+    id: id,
+    name: name
+  });
 
   selectedId = id;
 
   $("nameInput").value = "";
 
+  // 로컬 저장
+
   saveLocal();
+
+  // 화면 갱신
+
   render();
 
-  await pushCloud(true);
-
   showToast(`${name}님 크루 합류 완료! 🎉`);
+
+  // 온라인 저장
+
+  await pushCloud(true);
 
 });
 
 
+// ==============================
 // 카카오톡 공유
+// ==============================
 
 $("copyBtn").addEventListener("click", async () => {
 
@@ -1232,8 +1059,11 @@ $("copyBtn").addEventListener("click", async () => {
   });
 
   const lines = [
+
     `⚡ [PROVERBS CLUB] ${dateStr} 잠언 통독 현황`,
+
     `━━━━━━━━━━━━━━━━━━`
+
   ];
 
   if (!state.people.length) {
@@ -1250,18 +1080,23 @@ $("copyBtn").addEventListener("click", async () => {
         ? `최근 ${arr[arr.length - 1]}장`
         : "시작 전";
 
-      lines.push(`• ${p.name} : ${arr.length}/31장 (${latest})`);
+      lines.push(
+        `• ${p.name} : ${arr.length}/31장 (${latest})`
+      );
 
     });
 
   }
 
   lines.push(`━━━━━━━━━━━━━━━━━━`);
+
   lines.push(`오늘도 말씀 한 장 승리! 🙌`);
 
   try {
 
-    await navigator.clipboard.writeText(lines.join("\n"));
+    await navigator.clipboard.writeText(
+      lines.join("\n")
+    );
 
     showToast("카톡 공유용 텍스트가 복사됐어요! 📋");
 
@@ -1274,14 +1109,20 @@ $("copyBtn").addEventListener("click", async () => {
 });
 
 
+// ==============================
 // 온라인 저장 버튼
+// ==============================
 
 $("saveBtn").addEventListener("click", () => {
+
   pushCloud(false);
+
 });
 
 
+// ==============================
 // Supabase 연결
+// ==============================
 
 async function initCloud() {
 
@@ -1291,6 +1132,12 @@ async function initCloud() {
 
   try {
 
+    if (!supabaseClient) {
+      throw new Error("Supabase 클라이언트를 찾을 수 없습니다.");
+    }
+
+    // 기존 데이터 불러오기
+
     const { data, error } = await supabaseClient
       .from("shared_rooms")
       .select("*")
@@ -1299,19 +1146,29 @@ async function initCloud() {
 
     if (error) throw error;
 
+
     if (data) {
+
+      // 기존 온라인 데이터 적용
 
       applyRemote(data);
 
     } else {
 
+      // 최초 데이터 생성
+
       const { error: insertError } = await supabaseClient
         .from("shared_rooms")
         .upsert({
+
           id: ROOM_ID,
+
           people: state.people,
+
           checks: state.checks,
+
           updated_at: new Date().toISOString()
+
         }, {
           onConflict: "id"
         });
@@ -1321,55 +1178,66 @@ async function initCloud() {
     }
 
 
-    // 실시간 동기화
+    cloudReady = true;
+
+    pill.textContent = "● 온라인 연결됨";
+    pill.className = "status-pill online";
+
+
+    // 실시간 데이터 동기화
 
     supabaseClient
       .channel("proverbs-club-room")
+
       .on(
         "postgres_changes",
+
         {
           event: "*",
           schema: "public",
           table: "shared_rooms",
           filter: `id=eq.${ROOM_ID}`
         },
+
         payload => {
 
           if (payload.new) {
+
             applyRemote(payload.new);
+
           }
 
         }
       )
+
       .subscribe(status => {
 
         if (status === "SUBSCRIBED") {
 
-          cloudReady = true;
-
           pill.textContent = "● 실시간 온라인 연결됨";
+
           pill.className = "status-pill online";
 
         }
 
         if (status === "CHANNEL_ERROR") {
 
-          cloudReady = false;
-
           pill.textContent = "● 실시간 연결 오류";
+
           pill.className = "status-pill warn";
 
         }
 
       });
 
-  } catch (e) {
+  } catch (error) {
 
-    console.error("Supabase 연결 오류:", e);
+    console.error("Supabase 연결 오류:", error);
 
     cloudReady = false;
 
     pill.textContent = "● 온라인 연결 오류";
+
     pill.className = "status-pill warn";
 
   }
@@ -1377,7 +1245,9 @@ async function initCloud() {
 }
 
 
-// 시작
+// ==============================
+// 최초 실행
+// ==============================
 
 render();
 
