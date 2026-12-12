@@ -495,16 +495,11 @@ button, input { font: inherit; color: inherit; }
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <script>
-const SUPABASE_URL = 'https://fledhixslzmlfmompnua.supabase.co';
-
-const SUPABASE_ANON_KEY = 'sb_publishable_E77b9WGKPxbHryetKg16bA_Sansfhg6';
-
-const supabaseClient = window.supabase.createClient(
-  SUPABASE_URL,
-  SUPABASE_ANON_KEY
+window.supabaseClient = window.supabase.createClient(
+  'https://fledhixslzmlfmompnua.supabase.co',
+  'sb_publishable_E77b9WGKPxbHryetKg16bA_Sansfhg6'
 );
 </script>
-</head>
 </head>
 <body>
 
