@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>PROVERBS CLUB ✦ 잠언 31일 챌린지</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Archivo+Black&family=Plus+Jakarta+Sans:wght@500;700;800&family=Pretendard:wght@500;700;800;900&display=swap');
+
+:root {
+  --bg: #F6F5EE;
+  --card: #FFFFFF;
+  --ink: #121212;
+  --muted: #666660;
+  --lime: #D5FF45;
+  --purple: #CBB7FF;
+  --coral: #FF7051;
+  --sky: #A6E3FF;
+  --border: 2.5px solid #121212;
+  --shadow: 4px 4px 0px #121212;
+  --shadow-sm: 2.5px 2.5px 0px #121212;
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+body {
+  margin: 0;
+  background-color: var(--bg);
+  background-image: radial-gradient(#12121214 1px, transparent 1px);
+  background-size: 18px 18px;
+  color: var(--ink);
+  font-family: 'Pretendard', 'Plus Jakarta Sans', -apple-system, sans-serif;
+  line-height: 1.4;
+}
+
+button, input { font: inherit; color: inherit; }
+
+.wrap {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 18px 16px 72px;
+}
+
+/* Top Marquee / Ticket Header */
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  background: var(--card);
+  border: var(--border);
+  box-shadow: var(--shadow-sm);
+  border-radius: 16px;
+  padding: 10px 14px;
+  margin-bottom: 18px;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: 'Archivo Black', sans-serif;
+  font-size: 16px;
+  letter-spacing: -0.5px;
+}
+
+.logo-badge {
+  background: var(--lime);
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+  padding: 2px 7px;
+  font-size: 12px;
+  transform: rotate(-3deg);
+}
+
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 5px 10px;
+  border-radius: 99px;
+  border: 2px solid var(--ink);
+  background: #EFECE3;
+}
+.status-pill.online { background: var(--lime); }
+.status-pill.warn { background: #FFE28A; }
+
+/* Hero Section */
+.hero {
+  position: relative;
+  background: var(--purple);
+  border: var(--border);
+  box-shadow: var(--shadow);
+  border-radius: 24px;
+  padding: 24px 20px;
+  margin-bottom: 18px;
+  overflow: hidden;
+}
+
+.hero-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.sticker {
+  display: inline-block;
+  background: var(--lime);
+  border: 2px solid var(--ink);
+  box-shadow: 2px 2px 0 var(--ink);
+  padding: 4px 10px;
+  border-radius: 99px;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.4px;
+  transform: rotate(-2deg);
+}
+
+.date-tag {
+  background: var(--card);
+  border: 2px solid var(--ink);
+  padding: 4px 10px;
+  border-radius: 99px;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.hero h1 {
+  margin: 0;
+  font-size: clamp(28px, 7.5vw, 48px);
+  font-weight: 900;
+  line-height: 1.1;
+  letter-spacing: -1.5px;
+}
+
+.hero h1 .highlight {
+  background: var(--lime);
+  padding: 0 8px;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  display: inline-block;
+  transform: rotate(1deg);
+}
+
+.hero-sub {
+  margin: 12px 0 18px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #1f1f1f;
+}
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.btn-main {
+  background: var(--lime);
+  border: var(--border);
+  box-shadow: var(--shadow-sm);
+  border-radius: 14px;
+  padding: 12px 16px;
+  font-size: 13px;
+  font-weight: 900;
+  cursor: pointer;
+  transition: transform 0.1s, box-shadow 0.1s;
+}
+
+.btn-sub {
+  background: var(--card);
+  border: var(--border);
+  box-shadow: var(--shadow-sm);
+  border-radius: 14px;
+  padding: 12px 16px;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.1s, box-shadow 0.1s;
+}
+
+.btn-main:active, .btn-sub:active, .btn-add:active, .day-btn:active {
+  transform: translate(2px, 2px);
+  box-shadow: 0px 0px 0px var(--ink);
+}
+
+/* Stats Bento Grid */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.stat-card {
+  background: var(--card);
+  border: var(--border);
+  box-shadow: var(--shadow-sm);
+  border-radius: 18px;
+  padding: 14px 12px;
+}
+.stat-card:nth-child(2) { background: var(--sky); }
+.stat-card:nth-child(3) { background: #FFF2A6; }
+
+.stat-label {
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.5px;
+  opacity: 0.75;
+}
+
+.stat-val {
+  font-family: 'Archivo Black', 'Pretendard', sans-serif;
+  font-size: clamp(22px, 5vw, 30px);
+  margin-top: 4px;
+  letter-spacing: -1px;
+}
+.stat-val span {
+  font-family: 'Pretendard', sans-serif;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+/* Main Layout */
+.grid {
+  display: grid;
+  grid-template-columns: 1fr 1.25fr;
+  gap: 16px;
+}
+
+@media (max-width: 780px) {
+  .grid { grid-template-columns: 1fr; }
+}
+
+.box {
+  background: var(--card);
+  border: var(--border);
+  box-shadow: var(--shadow);
+  border-radius: 22px;
+  padding: 18px 16px;
+}
+
+.box-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 14px;
+}
+
+.box-title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 900;
+  letter-spacing: -0.5px;
+}
+
+.chip {
+  font-size: 11px;
+  font-weight: 800;
+  background: var(--bg);
+  border: 2px solid var(--ink);
+  padding: 3px 9px;
+  border-radius: 99px;
+}
+
+/* Crew Form & List */
+.add-form {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.add-form input {
+  flex: 1;
+  min-width: 0;
+  background: var(--bg);
+  border: var(--border);
+  border-radius: 12px;
+  padding: 11px 12px;
+  font-size: 15px;
+  font-weight: 700;
+  outline: none;
+}
+.add-form input:focus { background: #FFFDF2; }
+
+.btn-add {
+  background: var(--ink);
+  color: var(--lime);
+  border: var(--border);
+  box-shadow: var(--shadow-sm);
+  border-radius: 12px;
+  padding: 0 16px;
+  font-weight: 900;
+  font-size: 13px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.crew-list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.member-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.member {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  background: var(--card);
+  border: 2px solid var(--ink);
+  border-radius: 15px;
+  padding: 10px 12px;
+  text-align: left;
+  cursor: pointer;
+  transition: 0.12s;
+}
+
+.member.active {
+  background: var(--lime);
+  box-shadow: var(--shadow-sm);
+  transform: translate(-1px, -1px);
+}
+
+.avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  background: var(--purple);
+  border: 2px solid var(--ink);
+  display: grid;
+  place-items: center;
+  font-weight: 900;
+  font-size: 15px;
+  flex-shrink: 0;
+}
+.member.active .avatar { background: var(--card); }
+
+.m-info { flex: 1; min-width: 0; }
+.m-name { font-size: 14px; font-weight: 900; display: flex; align-items: center; gap: 5px; }
+.m-sub { font-size: 11px; font-weight: 700; color: var(--muted); }
+.member.active .m-sub { color: var(--ink); }
+
+.progress {
+  height: 7px;
+  background: #ECEAE2;
+  border: 1.5px solid var(--ink);
+  border-radius: 99px;
+  margin-top: 6px;
+  overflow: hidden;
+}
+.member.active .progress { background: var(--card); }
+.progress > i {
+  display: block;
+  height: 100%;
+  background: var(--coral);
+  border-radius: 99px;
+}
+
+.pct {
+  font-family: 'Archivo Black', sans-serif;
+  font-size: 12px;
+}
+
+.del-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  border: 2px solid var(--ink);
+  background: var(--card);
+  font-weight: 900;
+  font-size: 12px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.del-btn:hover { background: #FFD6CE; }
+
+/* 31 Chapters Grid */
+.chapters {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 7px;
+}
+
+@media (max-width: 420px) {
+  .chapters { grid-template-columns: repeat(5, 1fr); gap: 6px; }
+}
+
+.day-btn {
+  aspect-ratio: 1;
+  border: 2px solid var(--ink);
+  box-shadow: 2px 2px 0 var(--ink);
+  border-radius: 13px;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 2px;
+  transition: 0.1s;
+}
+
+.day-btn b {
+  font-family: 'Archivo Black', sans-serif;
+  font-size: 14px;
+  line-height: 1;
+}
+
+.day-btn small {
+  font-size: 9px;
+  font-weight: 800;
+  margin-top: 3px;
+  opacity: 0.7;
+}
+
+.day-btn.done {
+  background: var(--lime);
+}
+
+.day-btn.today {
+  outline: 2.5px dashed var(--coral);
+  outline-offset: 2px;
+}
+
+.day-btn:disabled {
+  opacity: 0.35;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+.guide-box {
+  margin-top: 14px;
+  background: #FFFDF0;
+  border: 2px dashed var(--ink);
+  border-radius: 14px;
+  padding: 12px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.55;
+}
+
+.empty {
+  text-align: center;
+  padding: 26px 12px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
+  border: 2px dashed #C8C6BC;
+  border-radius: 14px;
+}
+
+.toast {
+  position: fixed;
+  bottom: 22px;
+  left: 50%;
+  transform: translateX(-50%) translateY(12px);
+  background: var(--ink);
+  color: var(--lime);
+  border: 2px solid var(--lime);
+  padding: 11px 18px;
+  border-radius: 99px;
+  font-size: 12.5px;
+  font-weight: 800;
+  opacity: 0;
+  pointer-events: none;
+  transition: 0.2s;
+  z-index: 50;
+  white-space: nowrap;
+}
+.toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+.footer {
+  text-align: center;
+  margin-top: 26px;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--muted);
+  letter-spacing: 0.5px;
+}
+</style>
+</head>
+<body>
+
+<main class="wrap">
+  <header class="topbar">
+    <div class="logo">
+      <span class="logo-badge">31D</span>
+      <span>PROVERBS CLUB</span>
+    </div>
+    <div class="status-pill warn" id="statusPill">● 로컬 저장 모드</div>
+  </header>
+
+  <section class="hero">
+    <div class="hero-top">
+      <span class="sticker">DAILY BIBLE ROUTINE ✦</span>
+      <span class="date-tag" id="todayLabel"></span>
+    </div>
+    <h1>하루 한 장,<br><span class="highlight">잠언 챌린지</span> ⚡</h1>
+    <p class="hero-sub">내 이름 탭하고 오늘 읽은 잠언 장수 도장 쾅! 청년부 같이 완주하자 🙌</p>
+    <div class="hero-actions">
+      <button type="button" class="btn-main" id="saveBtn">☁️ 온라인 저장 & 동기화</button>
+      <button type="button" class="btn-sub" id="copyBtn">📋 카톡 공유용 현황 복사</button>
+    </div>
+  </section>
+
+  <section class="stats">
+    <div class="stat-card">
+      <div class="stat-label">CREW 멤버</div>
+      <div class="stat-val" id="crewCount">0<span>명</span></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">TODAY 출석</div>
+      <div class="stat-val" id="todayCount">0<span>명</span></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">TOTAL 완독</div>
+      <div class="stat-val" id="allCount">0<span>장</span></div>
+    </div>
+  </section>
+
+  <div class="grid">
+    <!-- Left: Crew -->
+    <section class="box">
+      <div class="box-head">
+        <h2 class="box-title">🔥 함께 읽는 크루</h2>
+        <span class="chip" id="selectedBadge">멤버 선택 대기</span>
+      </div>
+      <form class="add-form" id="addForm">
+        <input id="nameInput" maxlength="14" placeholder="이름 입력 (예: 지민)" autocomplete="off">
+        <button type="submit" class="btn-add">합류 +</button>
+      </form>
+      <div class="crew-list" id="peopleList"></div>
+    </section>
+
+    <!-- Right: 31 Chapters -->
+    <section class="box">
+      <div class="box-head">
+        <h2 class="box-title">📖 잠언 1–31장 스탬프</h2>
+        <span class="chip" id="progressChip">0 / 31</span>
+      </div>
+      <div class="chapters" id="chaptersGrid"></div>
+      <div class="guide-box">
+        <b>HOW TO PLAY ✨</b><br>
+        1. 왼쪽(위)에서 <b>내 이름</b>을 먼저 터치해 선택해요.<br>
+        2. 오늘 읽은 <b>잠언 장 번호</b>를 눌러 라임색 도장을 찍어요.<br>
+        3. <b>[온라인 저장]</b>을 누르거나 <b>[카톡 공유용 현황 복사]</b>로 단톡방에 인증해요!
+      </div>
+    </section>
+  </div>
+
+  <div class="footer">PROVERBS CLUB · READ ONE CHAPTER A DAY</div>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
+import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
+import { getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
+
+/* =========================================================
+   [선택] 온라인 실시간 동기화를 원할 때만 아래 4줄을 채우세요.
+   비워두어도 기기 저장 + 카톡 현황 복사 기능은 100% 작동합니다!
+   ========================================================= */
+const firebaseConfig = {
+  apiKey: "",
+  authDomain: "",
+  projectId: "",
+  appId: ""
+};
+
+const ROOM_ID = "youth-proverbs-club";
+const STORAGE_KEY = "mz-proverbs-club-v1";
+
+let state = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{"people":[],"checks":{}}');
+if (!Array.isArray(state.people)) state.people = [];
+if (!state.checks || typeof state.checks !== "object") state.checks = {};
+
+let selectedId = state.people[0]?.id || null;
+let db = null, roomRef = null, cloudReady = false;
+
+const $ = id => document.getElementById(id);
+const today = new Date();
+const todayDate = today.getDate();
+
+$("todayLabel").textContent = today.toLocaleDateString("ko-KR", {
+  month: "short", day: "numeric", weekday: "short"
+}).toUpperCase();
+
+let toastTimer;
+function showToast(msg) {
+  const el = $("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("show"), 2100);
+}
+
+function esc(str) {
+  return String(str).replace(/[&<>"']/g, m => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[m]));
+}
+
+function saveLocal() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+function isChecked(pid, ch) {
+  return (state.checks[pid] || []).includes(ch);
+}
+
+function render() {
+  const people = state.people;
+  const totalChapters = people.reduce((sum, p) => sum + (state.checks[p.id]?.length || 0), 0);
+  const todayChecked = people.filter(p => isChecked(p.id, todayDate)).length;
+
+  $("crewCount").innerHTML = `${people.length}<span>명</span>`;
+  $("todayCount").innerHTML = `${todayChecked}<span>명</span>`;
+  $("allCount").innerHTML = `${totalChapters}<span>장</span>`;
+
+  const currentMember = people.find(p => p.id === selectedId);
+  $("selectedBadge").textContent = currentMember ? `선택됨: ${currentMember.name}` : "멤버 선택 대기";
+  const curCount = currentMember ? (state.checks[currentMember.id]?.length || 0) : 0;
+  $("progressChip").textContent = `${curCount} / 31`;
+
+  // Render People
+  if (!people.length) {
+    $("peopleList").innerHTML = `<div class="empty">아직 등록된 크루가 없어요!<br>위 입력창에 이름을 적고 합류해 보세요 ✨</div>`;
+  } else {
+    $("peopleList").innerHTML = people.map(p => {
+      const doneList = state.checks[p.id] || [];
+      const pct = Math.round((doneList.length / 31) * 100);
+      const active = p.id === selectedId;
+      const badge = doneList.length === 31 ? "👑" : doneList.length >= 15 ? "🔥" : "";
+      return `
+        <div class="member-wrap">
+          <button type="button" class="member ${active ? "active" : ""}" data-id="${esc(p.id)}">
+            <div class="avatar">${esc(p.name.slice(0, 1))}</div>
+            <div class="m-info">
+              <div class="m-name">${esc(p.name)} ${badge}</div>
+              <div class="m-sub">${doneList.length}장 완료 · ${pct}%</div>
+              <div class="progress"><i style="width:${pct}%"></i></div>
+            </div>
+            <div class="pct">${pct}%</div>
+          </button>
+          <button type="button" class="del-btn" data-del="${esc(p.id)}" title="삭제">✕</button>
+        </div>
+      `;
+    }).join("");
+  }
+
+  document.querySelectorAll(".member[data-id]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      selectedId = btn.dataset.id;
+      render();
+    });
+  });
+
+  document.querySelectorAll(".del-btn[data-del]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const id = btn.dataset.del;
+      const target = state.people.find(p => p.id === id);
+      if (!target || !confirm(`'${target.name}' 멤버 기록을 삭제할까요?`)) return;
+      state.people = state.people.filter(p => p.id !== id);
+      delete state.checks[id];
+      if (selectedId === id) selectedId = state.people[0]?.id || null;
+      saveLocal();
+      render();
+      showToast("멤버가 삭제되었어요.");
+    });
+  });
+
+  // Render 31 Chapters
+  $("chaptersGrid").innerHTML = Array.from({ length: 31 }, (_, idx) => {
+    const ch = idx + 1;
+    const done = selectedId && isChecked(selectedId, ch);
+    const isToday = ch === todayDate;
+    return `
+      <button type="button" class="day-btn ${done ? "done" : ""} ${isToday ? "today" : ""}"
+        data-ch="${ch}" ${!selectedId ? "disabled" : ""}>
+        <b>${String(ch).padStart(2, "0")}</b>
+        <small>${done ? "DONE ✓" : `${ch}장`}</small>
+      </button>
+    `;
+  }).join("");
+
+  document.querySelectorAll(".day-btn[data-ch]").forEach(btn => {
+    btn.addEventListener("click", async () => {
+      if (!selectedId) return;
+      const ch = Number(btn.dataset.ch);
+      const list = state.checks[selectedId] || [];
+      const exists = list.includes(ch);
+      state.checks[selectedId] = exists
+        ? list.filter(x => x !== ch)
+        : [...list, ch].sort((a, b) => a - b);
+      saveLocal();
+      render();
+      showToast(exists ? `잠언 ${ch}장 체크 해제` : `잠언 ${ch}장 도장 쾅! ⚡`);
+      if (cloudReady) await pushCloud(true);
+    });
+  });
+}
+
+// Add Member
+$("addForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const name = $("nameInput").value.trim();
+  if (!name) return;
+  if (state.people.some(p => p.name.toLowerCase() === name.toLowerCase())) {
+    showToast("이미 등록된 이름이에요!");
+    return;
+  }
+  const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  state.people.push({ id, name });
+  selectedId = id;
+  $("nameInput").value = "";
+  saveLocal();
+  render();
+  showToast(`${name}님 크루 합류 완료! 🎉`);
+  if (cloudReady) await pushCloud(true);
+});
+
+// Copy KakaoTalk Summary
+$("copyBtn").addEventListener("click", async () => {
+  const dateStr = today.toLocaleDateString("ko-KR", { month: "long", day: "numeric" });
+  const lines = [
+    `⚡ [PROVERBS CLUB] ${dateStr} 잠언 통독 현황`,
+    `━━━━━━━━━━━━━━━━━━`
+  ];
+  if (!state.people.length) {
+    lines.push("아직 등록된 멤버가 없어요!");
+  } else {
+    state.people.forEach(p => {
+      const arr = state.checks[p.id] || [];
+      const latest = arr.length ? `최근 ${arr[arr.length - 1]}장` : "시작 전";
+      lines.push(`• ${p.name} : ${arr.length}/31장 (${latest})`);
+    });
+  }
+  lines.push(`━━━━━━━━━━━━━━━━━━`);
+  lines.push(`오늘도 말씀 한 장 승리! 🙌`);
+
+  try {
+    await navigator.clipboard.writeText(lines.join("\n"));
+    showToast("카톡 공유용 텍스트가 복사됐어요! 📋");
+  } catch {
+    alert(lines.join("\n"));
+  }
+});
+
+// Cloud Sync
+async function pushCloud(silent = false) {
+  if (!cloudReady || !roomRef) {
+    if (!silent) showToast("Firebase 설정을 넣으면 실시간 온라인 저장이 돼요!");
+    return;
+  }
+  const btn = $("saveBtn");
+  btn.disabled = true;
+  try {
+    await setDoc(roomRef, {
+      people: state.people,
+      checks: state.checks,
+      updatedAt: new Date().toISOString()
+    });
+    if (!silent) showToast("클라우드 저장 & 동기화 완료! ☁️");
+  } catch (e) {
+    console.error(e);
+    if (!silent) showToast("저장 실패! Firebase 권한 설정을 확인해 주세요.");
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+$("saveBtn").addEventListener("click", () => pushCloud(false));
+
+async function initCloud() {
+  if (!firebaseConfig.apiKey) return;
+  const pill = $("statusPill");
+  try {
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    await signInAnonymously(auth);
+    db = getFirestore(app);
+    roomRef = doc(db, "sharedRooms", ROOM_ID);
+
+    const snap = await getDoc(roomRef);
+    if (snap.exists()) {
+      const remote = snap.data();
+      state = { people: remote.people || [], checks: remote.checks || {} };
+      if (!selectedId && state.people.length) selectedId = state.people[0].id;
+      saveLocal();
+      render();
+    }
+
+    onSnapshot(roomRef, docSnap => {
+      if (!docSnap.exists()) return;
+      const remote = docSnap.data();
+      state = { people: remote.people || [], checks: remote.checks || {} };
+      if (selectedId && !state.people.some(p => p.id === selectedId)) {
+        selectedId = state.people[0]?.id || null;
+      }
+      saveLocal();
+      render();
+    });
+
+    cloudReady = true;
+    pill.textContent = "● 실시간 온라인 연결됨";
+    pill.className = "status-pill online";
+  } catch (e) {
+    console.error(e);
+    pill.textContent = "● 온라인 연결 오류";
+    pill.className = "status-pill warn";
+  }
+}
+
+render();
+initCloud();
+</script>
+</body>
+</html>
